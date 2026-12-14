@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+  <defs>
+    <linearGradient id="bgBr" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#605147"/>
+      <stop offset="55%" stop-color="#55483F"/>
+      <stop offset="100%" stop-color="#3F352E"/>
+    </linearGradient>
+    <linearGradient id="chromeMini" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="35%" stop-color="#B8AEA6"/>
+      <stop offset="50%" stop-color="#FFFFFF"/>
+      <stop offset="80%" stop-color="#6A615A"/>
+      <stop offset="100%" stop-color="#F5EFE6"/>
+    </linearGradient>
+    <pattern id="dotsP" width="22" height="22" patternUnits="userSpaceOnUse">
+      <circle cx="3" cy="3" r="1.4" fill="#14100E" fill-opacity="0.16"/>
+    </pattern>
+  </defs>
+
+  <rect x="10" y="10" width="1264" height="704" rx="22" fill="#14100E"/>
+  <rect x="3" y="3" width="1264" height="704" rx="22" fill="url(#bgBr)" stroke="#14100E" stroke-width="6"/>
+  <rect x="6" y="6" width="1258" height="698" rx="19" fill="url(#dotsP)"/>
+
+  <g transform="translate(108, 42)">
+    <rect x="10" y="10" width="1056" height="632" rx="18" fill="#14100E"/>
+    <rect x="0" y="0" width="1056" height="632" rx="18" fill="#1B1613" stroke="#14100E" stroke-width="5"/>
+
+    <path d="M 16 0 H 1040 Q 1056 0 1056 16 V 48 H 0 V 16 Q 0 0 16 0 Z" fill="#F5EFE6"/>
+    <line x1="0" y1="48" x2="1056" y2="48" stroke="#14100E" stroke-width="4"/>
+
+    <circle cx="28" cy="24" r="7" fill="#14100E"/>
+    <circle cx="50" cy="24" r="7" fill="#55483F"/>
+    <circle cx="72" cy="24" r="7" fill="#14100E" fill-opacity="0.35"/>
+    <text x="528" y="29" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="900" fill="#14100E" letter-spacing="0.8">ROOT@VPS:~  —  HM</text>
+
+    <g transform="translate(46, 68)">
+      <rect x="4" y="4" width="964" height="106" rx="12" fill="#14100E"/>
+      <rect x="0" y="0" width="964" height="106" rx="12" fill="#55483F" stroke="#F5EFE6" stroke-width="2.5"/>
+
+      <text x="34" y="64" font-family="'Segoe UI', 'Arial Black', Arial, sans-serif" font-size="50" font-weight="900" letter-spacing="-1.5" fill="#F5EFE6">Hide<tspan fill="#C4B1A1">Route</tspan></text>
+      <text x="36" y="90" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="900" fill="#F5EFE6" letter-spacing="1.2">MULTI-LOCATION SOCKS5 GATEWAY</text>
+
+      <rect x="756" y="22" width="180" height="28" rx="7" fill="#F5EFE6" stroke="#14100E" stroke-width="2.5"/>
+      <text x="846" y="41" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="900" fill="#14100E">V1.0.0  •  LINUX</text>
+
+      <rect x="756" y="58" width="180" height="28" rx="7" fill="#14100E"/>
+      <text x="846" y="77" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="12" font-weight="900" fill="#F5EFE6">● AUTO-RECONNECT</text>
+
+      <rect x="0" y="122" width="964" height="44" rx="10" fill="#F5EFE6" stroke="#14100E" stroke-width="3"/>
+      <text x="26" y="149" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="900" fill="#14100E" letter-spacing="0.4">
+        ACCOUNTS: 3    │    ACTIVE NODES: 3    │    PORTS: 41101..41103    │    RAM: ~9 MB TOTAL
+      </text>
+
+      <g transform="translate(22, 198)" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="800">
+        <text x="0" y="0"><tspan fill="#F5EFE6">[1]</tspan><tspan fill="#F5EFE6">  ACCOUNT LOGIN</tspan><tspan x="305" fill="#B5A698" font-weight="700">Add or manage Hide.me accounts</tspan></text>
+        <text x="0" y="34"><tspan fill="#F5EFE6">[2]</tspan><tspan fill="#F5EFE6">  STATUS DASHBOARD</tspan><tspan x="305" fill="#B5A698" font-weight="700">Ports, CPU/RAM, Traffic &amp; Exit IP</tspan></text>
+
+        <rect x="-12" y="48" width="944" height="34" rx="8" fill="#55483F" stroke="#F5EFE6" stroke-width="2"/>
+        <text x="0" y="70"><tspan fill="#F5EFE6">[3]</tspan><tspan fill="#F5EFE6">  AUTO-BEST CONNECT</tspan><tspan x="305" fill="#F5EFE6" font-weight="800">Pick best ping &amp; 0% packet loss locations</tspan></text>
+
+        <text x="0" y="108"><tspan fill="#F5EFE6">[4]</tspan><tspan fill="#F5EFE6">  START LOCATION</tspan><tspan x="305" fill="#B5A698" font-weight="700">Start selected country (e.g. 1,3)</tspan></text>
+        <text x="0" y="142"><tspan fill="#F5EFE6">[5]</tspan><tspan fill="#F5EFE6">  STOP LOCATION</tspan><tspan x="305" fill="#B5A698" font-weight="700">Stop selected country or 'all'</tspan></text>
+        <text x="0" y="176"><tspan fill="#F5EFE6">[6]</tspan><tspan fill="#F5EFE6">  CHANGE PORT</tspan><tspan x="305" fill="#B5A698" font-weight="700">Set SOCKS5 port (40000-60000)</tspan></text>
+        <text x="0" y="210"><tspan fill="#F5EFE6">[7]</tspan><tspan fill="#F5EFE6">  SPEED &amp; PING TEST</tspan><tspan x="305" fill="#B5A698" font-weight="700">Latency, Packet Loss &amp; Download Speed</tspan></text>
+        <text x="0" y="244"><tspan fill="#F5EFE6">[8]</tspan><tspan fill="#F5EFE6">  UPDATE HIDEROUTE</tspan><tspan x="305" fill="#B5A698" font-weight="700">Pull latest version directly from GitHub</tspan></text>
+        <text x="0" y="278"><tspan fill="#F5EFE6">[9]</tspan><tspan fill="#F5EFE6">  UNINSTALL</tspan><tspan x="305" fill="#B5A698" font-weight="700">Complete zero-residue removal</tspan></text>
+        <text x="0" y="314" fill="#8C7D71">[0]  EXIT</text>
+      </g>
+
+      <g transform="translate(0, 536)" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="900">
+        <rect x="0" y="-14" width="248" height="28" rx="7" fill="#F5EFE6"/>
+        <text x="14" y="5" fill="#14100E">HIDEROUTE  ▸  CHOOSE 0-9:</text>
+        <text x="264" y="5" fill="#F5EFE6" font-size="16">3</text>
+        <rect x="278" y="-10" width="10" height="19" fill="#F5EFE6"/>
+      </g>
+    </g>
+  </g>
+</svg>

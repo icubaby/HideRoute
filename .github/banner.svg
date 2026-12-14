@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" fill="none">
+  <defs>
+    <radialGradient id="glowTR" cx="85%" cy="18%" r="36%">
+      <stop offset="0%" stop-color="#55483F" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#0F0D0C" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowBL" cx="14%" cy="88%" r="34%">
+      <stop offset="0%" stop-color="#7A675A" stop-opacity="0.32"/>
+      <stop offset="100%" stop-color="#0F0D0C" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dotBg" width="24" height="24" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.1" fill="#F5EFE6" fill-opacity="0.07"/>
+    </pattern>
+  </defs>
+
+  <rect x="4" y="4" width="1192" height="332" rx="26" fill="#120F0E" stroke="#55483F" stroke-width="5"/>
+  <rect x="7" y="7" width="1186" height="326" rx="23" fill="url(#dotBg)"/>
+  <rect x="7" y="7" width="1186" height="326" rx="23" fill="url(#glowTR)"/>
+  <rect x="7" y="7" width="1186" height="326" rx="23" fill="url(#glowBL)"/>
+
+  <g transform="translate(86, 98)">
+    <rect x="6" y="6" width="136" height="136" rx="30" fill="#080706"/>
+    <rect x="0" y="0" width="136" height="136" rx="30" fill="#55483F" stroke="#F5EFE6" stroke-width="4"/>
+    <rect x="34" y="34" width="22" height="68" rx="7" fill="#120F0E"/>
+    <rect x="80" y="34" width="22" height="68" rx="7" fill="#120F0E"/>
+    <rect x="34" y="59" width="68" height="18" rx="6" fill="#F5EFE6"/>
+    <rect x="80" y="34" width="22" height="18" rx="6" fill="#F5EFE6"/>
+  </g>
+
+  <g transform="translate(262, 66)">
+    <text x="0" y="88" font-family="'Segoe UI', 'Arial Black', Arial, sans-serif" font-size="94" font-weight="900" letter-spacing="-2.5" fill="#F5EFE6">Hide<tspan fill="#C4B1A1">Route</tspan></text>
+
+    <rect x="0" y="114" width="528" height="44" rx="11" fill="#55483F" stroke="#F5EFE6" stroke-opacity="0.25" stroke-width="1.5"/>
+    <text x="264" y="143" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="18.5" font-weight="900" letter-spacing="1.2" fill="#F5EFE6">MULTI-LOCATION SOCKS5 GATEWAY · LINUX</text>
+
+    <g transform="translate(0, 176)" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="900" letter-spacing="0.8">
+      <rect x="0" y="0" width="118" height="40" rx="11" fill="#120F0E" stroke="#C4B1A1" stroke-width="2.5"/>
+      <text x="59" y="25.5" text-anchor="middle" fill="#F5EFE6">SOCKS5</text>
+
+      <rect x="132" y="0" width="126" height="40" rx="11" fill="#120F0E" stroke="#C4B1A1" stroke-width="2.5"/>
+      <text x="195" y="25.5" text-anchor="middle" fill="#F5EFE6">IP NETNS</text>
+
+      <rect x="272" y="0" width="136" height="40" rx="11" fill="#120F0E" stroke="#C4B1A1" stroke-width="2.5"/>
+      <text x="340" y="25.5" text-anchor="middle" fill="#F5EFE6">AUTO-BEST</text>
+    </g>
+  </g>
+</svg>
