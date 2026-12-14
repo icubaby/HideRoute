@@ -1,0 +1,7 @@
+*.log
+*.tmp
+*.bak
+*.tar.gz
+accessToken.txt
+.DS_Store
+Thumbs.db
