@@ -20,7 +20,7 @@ if [[ "${EUID}" -ne 0 ]]; then
 fi
 
 echo -e "${C1}╭────────────────────────────────────────────────────╮${NC}"
-echo -e "${C1}│${NC}       ${WHITE}Installing HideRoute (hm) v1.0.0${NC}             ${C1}│${NC}"
+echo -e "${C1}│${NC}       ${WHITE}Installing HideRoute (hm) v1.0.1${NC}             ${C1}│${NC}"
 echo -e "${C1}╰────────────────────────────────────────────────────╯${NC}"
 
 echo -e "${C1}[1/4]${NC} Checking lightweight dependencies..."
@@ -97,6 +97,6 @@ ensure_watchdog_running
 
 echo ""
 echo -e "${C1}╭────────────────────────────────────────────────────╮${NC}"
-echo -e "${C1}│${NC}  ${WHITE}HideRoute installed successfully!${NC}                 ${C1}│${NC}"
+echo -e "${C1}│${NC}  ${WHITE}HideRoute v1.0.1 installed successfully!${NC}          ${C1}│${NC}"
 echo -e "${C1}│${NC}  Run ${C1}hm${NC} anytime to launch the interactive panel.   ${C1}│${NC}"
 echo -e "${C1}╰────────────────────────────────────────────────────╯${NC}"

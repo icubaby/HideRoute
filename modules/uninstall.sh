@@ -6,7 +6,7 @@ uninstall_hideroute() {
     echo -e "  ${BRED}WARNING:${NC} ${C6}This will stop all active nodes, remove network namespaces,"
     echo -e "  systemd units, hide.me client files, saved accounts/tokens, logs, and 'hm'.${NC}\n"
 
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Type ${WHITE}YES${C6} to confirm complete removal:${NC} ")" confirm
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Type ${WHITE}YES${C6} to confirm complete removal:${NC} ")" confirm || exit 0
     if [[ "${confirm,,}" != "yes" && "${confirm,,}" != "y" ]]; then
         log_info "Uninstall cancelled."
         return 0

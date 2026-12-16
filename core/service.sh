@@ -319,7 +319,7 @@ start_locations_prompt() {
     print_section_header "Start Location(s)"
     list_locations_compact
     echo ""
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Enter Location ID(s)${NC} ${GRAY}(e.g. 1 or 1,2,5 or 1.4.8)${NC}: ")" input
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Enter Location ID(s)${NC} ${GRAY}(e.g. 1 or 1,2,5 or 1.4.8)${NC}: ")" input || exit 0
     [[ -z "${input}" ]] && return 0
     echo ""
     for id in $(parse_id_list "${input}"); do
@@ -354,7 +354,7 @@ stop_locations_prompt() {
     fi
 
     echo ""
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Enter Location ID(s) or type ${C1}all${NC} ${C6}to stop all${NC}: ")" input
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Enter Location ID(s) or type ${C1}all${NC} ${C6}to stop all${NC}: ")" input || exit 0
     [[ -z "${input}" ]] && return 0
     echo ""
     if [[ "${input,,}" == "all" ]]; then
@@ -371,9 +371,9 @@ change_port_prompt() {
     print_section_header "Change Location SOCKS5 Port"
     list_locations_compact
     echo ""
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Location ID:${NC} ")" id
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Location ID:${NC} ")" id || exit 0
     [[ -z "$(get_location_by_id "${id}")" ]] && { log_err "Invalid ID."; return 1; }
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}New Port [${PORT_MIN}-${PORT_MAX}]:${NC} ")" new_port
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}New Port [${PORT_MIN}-${PORT_MAX}]:${NC} ")" new_port || exit 0
     validate_port "${new_port}" || return 1
 
     update_location_field "${id}" 6 "${new_port}"

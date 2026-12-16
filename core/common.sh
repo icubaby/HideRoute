@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-export HIDEROUTE_VERSION="1.0.0"
+export HIDEROUTE_VERSION="1.0.1"
 export HIDEROUTE_DIR="${HIDEROUTE_DIR:-/opt/hideroute}"
 export HIDEROUTE_CONF_DIR="/etc/hideroute"
 export HIDEROUTE_ACCOUNTS_DIR="${HIDEROUTE_CONF_DIR}/accounts"
@@ -75,7 +75,8 @@ print_section_header() {
 
 pause_prompt() {
     echo ""
-    read -rp "$(echo -e "  ${GRAY}Press ${C6}[Enter]${GRAY} to return to menu...${NC}")" _
+    [[ -t 0 ]] || exit 0
+    read -rp "$(echo -e "  ${GRAY}Press ${C6}[Enter]${GRAY} to return to menu...${NC}")" _ || exit 0
 }
 
 log_info()  { echo -e "  ${C1}[INFO]${NC} ${C6}$*${NC}"; }

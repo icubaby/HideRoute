@@ -48,14 +48,14 @@ login_account() {
     print_section_header "Login to Hide.me Account"
     echo -e "  ${GRAY}Free tier allows 1 active location per account; Paid tier allows 10.${NC}\n"
 
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Profile Name (e.g. free1, main):${NC} ")" acc_name
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Profile Name (e.g. free1, main):${NC} ")" acc_name || exit 0
     acc_name="${acc_name//[^a-zA-Z0-9_-]/}"
     if [[ -z "${acc_name}" ]]; then
         log_err "Invalid profile name."
         return 1
     fi
 
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Account Tier [free/paid] (default: free):${NC} ")" tier
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Account Tier [free/paid] (default: free):${NC} ")" tier || exit 0
     tier="${tier:-free}"
     local max_conn=1
     local auth_host="free-nl.hideservers.net"
@@ -64,8 +64,8 @@ login_account() {
         auth_host="nl.hideservers.net"
     fi
 
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Hide.me Username:${NC} ")" hm_user
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Hide.me Password:${NC} ")" hm_pass
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Hide.me Username:${NC} ")" hm_user || exit 0
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Hide.me Password:${NC} ")" hm_pass || exit 0
 
     if [[ -z "${hm_user}" || -z "${hm_pass}" ]]; then
         log_err "Username and password cannot be empty."
@@ -111,7 +111,7 @@ delete_account() {
     echo ""
     list_accounts
     echo ""
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Account Profile Name to remove:${NC} ")" acc_name
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Account Profile Name to remove:${NC} ")" acc_name || exit 0
     local acc_dir="${HIDEROUTE_ACCOUNTS_DIR}/${acc_name}"
     if [[ -z "${acc_name}" || ! -d "${acc_dir}" ]]; then
         log_err "Account '${acc_name}' not found."
@@ -127,9 +127,9 @@ assign_account_to_location() {
     echo ""
     list_locations_compact
     echo ""
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Location ID:${NC} ")" loc_id
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Location ID:${NC} ")" loc_id || exit 0
     [[ -z "$(get_location_by_id "${loc_id}")" ]] && { log_err "Invalid location ID."; return 1; }
-    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Account Name (or 'auto'):${NC} ")" acc_name
+    read -rp "$(echo -e "  ${C1}>${NC} ${C6}Account Name (or 'auto'):${NC} ")" acc_name || exit 0
     if [[ "${acc_name}" != "auto" && ! -d "${HIDEROUTE_ACCOUNTS_DIR}/${acc_name}" ]]; then
         log_err "Account '${acc_name}' does not exist."
         return 1
@@ -188,6 +188,7 @@ select_account_for_location() {
 
 accounts_menu() {
     while true; do
+        [[ -t 0 ]] || exit 0
         print_banner
         print_section_header "Account & Login Manager"
         list_accounts
@@ -197,7 +198,7 @@ accounts_menu() {
         echo -e "  ${AMBER}[3]${NC} ${C6}Assign Account to Specific Location${NC}"
         echo -e "  ${GRAY}[0] Back to Main Menu${NC}"
         echo ""
-        read -rp "$(echo -e "  ${C1}>${NC} ${C6}Select option:${NC} ")" choice
+        read -rp "$(echo -e "  ${C1}>${NC} ${C6}Select option:${NC} ")" choice || exit 0
         case "${choice}" in
             1) login_account; pause_prompt ;;
             2) delete_account; pause_prompt ;;

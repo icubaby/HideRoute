@@ -67,6 +67,7 @@ update_hideroute() {
     print_banner
     print_section_header "Update HideRoute"
 
+    log_info "Current version: HideRoute v${HIDEROUTE_VERSION}"
     log_info "Downloading latest version from GitHub (icubaby/HideRoute)..."
     local tmp_dir
     tmp_dir=$(mktemp -d)
@@ -98,7 +99,9 @@ update_hideroute() {
     ln -sf "${HIDEROUTE_DIR}/bin/hm" /usr/local/bin/hm
     rm -rf "${tmp_dir}"
 
-    log_ok "HideRoute updated successfully! All accounts and active nodes preserved."
+    source "${HIDEROUTE_DIR}/core/common.sh"
+    log_ok "HideRoute v${HIDEROUTE_VERSION} updated successfully! All accounts and active nodes preserved."
     sleep 1
-    exec /usr/local/bin/hm
+    [[ -t 0 ]] && exec /usr/local/bin/hm
+    exit 0
 }
