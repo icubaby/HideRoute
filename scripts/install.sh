@@ -2,10 +2,11 @@
 
 set -euo pipefail
 
-RED='\033[0;31m'
-BGREEN='\033[1;32m'
+RED='\033[38;5;167m'
+BGREEN='\033[1;38;5;114m'
 C1='\033[38;5;180m'
-YELLOW='\033[1;33m'
+C4='\033[38;5;95m'
+YELLOW='\033[1;38;5;221m'
 WHITE='\033[1;37m'
 NC='\033[0m'
 
@@ -19,9 +20,9 @@ if [[ "${EUID}" -ne 0 ]]; then
     exit 1
 fi
 
-echo -e "${C1}╭────────────────────────────────────────────────────╮${NC}"
-echo -e "${C1}│${NC}       ${WHITE}Installing HideRoute (hm) v1.0.1${NC}             ${C1}│${NC}"
-echo -e "${C1}╰────────────────────────────────────────────────────╯${NC}"
+echo -e "${C4}╭──────────────────────────────────────────────────────────────────────╮${NC}"
+echo -e "${C4}│${NC}              ${WHITE}Installing HideRoute (hm) v2.0.0${NC}                        ${C4}│${NC}"
+echo -e "${C4}╰──────────────────────────────────────────────────────────────────────╯${NC}"
 
 echo -e "${C1}[1/4]${NC} Checking lightweight dependencies..."
 MISSING_PKGS=()
@@ -32,16 +33,23 @@ command -v iptables >/dev/null 2>&1 || MISSING_PKGS+=(iptables)
 command -v ping >/dev/null 2>&1 || MISSING_PKGS+=(iputils-ping)
 command -v microsocks >/dev/null 2>&1 || MISSING_PKGS+=(microsocks)
 
+if [[ -f /etc/x-ui/x-ui.db || -f /var/lib/marzban/xray_config.json || -f /var/lib/pasarguard/xray_config.json || -f /var/lib/marzneshin/xray_config.json ]]; then
+    command -v jq >/dev/null 2>&1 || MISSING_PKGS+=(jq)
+fi
+if [[ -f /etc/x-ui/x-ui.db ]]; then
+    command -v sqlite3 >/dev/null 2>&1 || MISSING_PKGS+=(sqlite3)
+fi
+
 if (( ${#MISSING_PKGS[@]} > 0 )); then
     export DEBIAN_FRONTEND=noninteractive
-    apt-get update -qq
-    apt-get install -y -qq --no-install-recommends "${MISSING_PKGS[@]}" >/dev/null
+    nice -n 19 ionice -c3 apt-get update -qq >/dev/null 2>&1 || true
+    nice -n 19 ionice -c3 apt-get install -y -qq --no-install-recommends "${MISSING_PKGS[@]}" >/dev/null
 fi
 
 if ! command -v microsocks >/dev/null 2>&1; then
     echo -e "${YELLOW}[INFO]${NC} Building microsocks..."
     export DEBIAN_FRONTEND=noninteractive
-    apt-get install -y -qq --no-install-recommends gcc make libc6-dev git >/dev/null
+    nice -n 19 ionice -c3 apt-get install -y -qq --no-install-recommends gcc make libc6-dev git >/dev/null
     tmp_ms=$(mktemp -d)
     git clone --depth 1 https://github.com/rofl0r/microsocks.git "${tmp_ms}" >/dev/null 2>&1
     make -C "${tmp_ms}" >/dev/null 2>&1
@@ -88,6 +96,7 @@ ln -sf "${INSTALL_DIR}/bin/hm" /usr/local/bin/hm
 export HIDEROUTE_DIR="${INSTALL_DIR}"
 source "${INSTALL_DIR}/core/common.sh"
 source "${INSTALL_DIR}/modules/locations.sh"
+source "${INSTALL_DIR}/modules/panel_sync.sh"
 source "${INSTALL_DIR}/modules/watchdog.sh"
 source "${INSTALL_DIR}/core/service.sh"
 init_dirs
@@ -96,7 +105,7 @@ install_systemd_template
 ensure_watchdog_running
 
 echo ""
-echo -e "${C1}╭────────────────────────────────────────────────────╮${NC}"
-echo -e "${C1}│${NC}  ${WHITE}HideRoute v1.0.1 installed successfully!${NC}          ${C1}│${NC}"
-echo -e "${C1}│${NC}  Run ${C1}hm${NC} anytime to launch the interactive panel.   ${C1}│${NC}"
-echo -e "${C1}╰────────────────────────────────────────────────────╯${NC}"
+echo -e "${C4}╭──────────────────────────────────────────────────────────────────────╮${NC}"
+printf "${C4}│${NC}  ${BGREEN}%-66s${NC}  ${C4}│${NC}\n" "HideRoute v2.0.0 installed successfully!"
+printf "${C4}│${NC}  ${C1}CLI Panel :${NC}  ${WHITE}%-54s${NC} ${C4}│${NC}\n" "Run 'hm' anytime to launch the interactive panel"
+echo -e "${C4}╰──────────────────────────────────────────────────────────────────────╯${NC}"

@@ -117,6 +117,18 @@ start_location_netns() {
     mkdir -p "${PID_DIR}" "/etc/netns/${NS_NAME}"
     echo "nameserver ${DNS_SERVER:-1.1.1.1}" > "/etc/netns/${NS_NAME}/resolv.conf"
 
+    local pin_file="${HIDEROUTE_STATE_DIR}/loc_${LOC_ID}.server_ip"
+    local pinned_ip=""
+    if [[ -f "${pin_file}" ]]; then
+        pinned_ip=$(tr -d '[:space:]' < "${pin_file}" 2>/dev/null || true)
+        if [[ "${pinned_ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+            printf "127.0.0.1 localhost\n%s %s\n" "${pinned_ip}" "${host}" > "/etc/netns/${NS_NAME}/hosts"
+        else
+            pinned_ip=""
+            rm -f "${pin_file}"
+        fi
+    fi
+
     ensure_host_nat
 
     ip netns add "${NS_NAME}"
@@ -149,6 +161,10 @@ start_location_netns() {
     local wg_up=0
     while (( waited < 20 )); do
         if ! kill -0 "${wg_pid}" 2>/dev/null; then
+            if [[ -n "${pinned_ip}" ]]; then
+                rm -f "${pin_file}" "/etc/netns/${NS_NAME}/hosts"
+                echo "[$(date)] WARN: Pinned IP ${pinned_ip} failed for #${LOC_ID}; cleared pin for clean retry." >> "${LOG_FILE}"
+            fi
             echo "[$(date)] ERROR: hide.me process exited prematurely." >> "${LOG_FILE}"
             cleanup_netns
             exit 1
@@ -160,6 +176,11 @@ start_location_netns() {
         sleep 1
         ((waited++))
     done
+
+    if (( wg_up == 0 )) && [[ -n "${pinned_ip}" ]]; then
+        rm -f "${pin_file}" "/etc/netns/${NS_NAME}/hosts"
+        echo "[$(date)] WARN: Pinned IP ${pinned_ip} timed out for #${LOC_ID}; cleared pin." >> "${LOG_FILE}"
+    fi
 
     if (( wg_up == 1 )); then
         local wg_iface

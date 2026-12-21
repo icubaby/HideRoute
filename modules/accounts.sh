@@ -5,9 +5,10 @@ list_accounts() {
     local running_ids
     running_ids=" $(get_running_node_ids) "
 
-    printf "  ${BOLD}${C1}%-14s %-8s %-10s %-22s %-10s${NC}\n" \
+    echo -e "  ${C4}╭────────────────┬────────┬──────────┬──────────────────────┬──────────╮${NC}"
+    printf "  ${C4}│${NC} ${BOLD}${C1}%-14s${NC} ${C4}│${NC} ${BOLD}${C1}%-6s${NC} ${C4}│${NC} ${BOLD}${C1}%-8s${NC} ${C4}│${NC} ${BOLD}${C1}%-20s${NC} ${C4}│${NC} ${BOLD}${C1}%-8s${NC} ${C4}│${NC}\n" \
         "ACCOUNT" "TIER" "MAX CONN" "ACTIVE LOCATIONS" "TOKEN"
-    echo -e "  ${C4}--------------------------------------------------------------------${NC}"
+    echo -e "  ${C4}├────────────────┼────────┼──────────┼──────────────────────┼──────────┤${NC}"
 
     for acc_dir in "${HIDEROUTE_ACCOUNTS_DIR}"/*; do
         [[ ! -d "${acc_dir}" ]] && continue
@@ -19,8 +20,13 @@ list_accounts() {
         local max_conn=1
         [[ -f "${meta}" ]] && source "${meta}"
 
-        local token_status="${BRED}MISSING${NC}"
-        [[ -s "${token_file}" ]] && token_status="${BGREEN}VALID${NC}"
+        local tok_txt="MISSING" tok_col="${BRED}"
+        if [[ -s "${token_file}" ]]; then
+            tok_txt="VALID"
+            tok_col="${BGREEN}"
+        fi
+        local tier_col="${C1}"
+        [[ "${tier}" == "paid" ]] && tier_col="${AMBER}"
 
         local active_list=""
         while IFS='|' read -r id code _ _ _ _ _ _; do
@@ -34,19 +40,26 @@ list_accounts() {
         active_list="${active_list%,}"
         [[ -z "${active_list}" ]] && active_list="-"
 
-        printf "  ${C6}%-14s${NC} ${C1}%-8s${NC} %-10s ${C6}%-22s${NC} %-14b\n" \
-            "${acc_name}" "${tier}" "${max_conn}" "${active_list}" "${token_status}"
+        printf "  ${C4}│${NC} ${C6}%-14s${NC} ${C4}│${NC} ${tier_col}%-6s${NC} ${C4}│${NC} ${C6}%-8s${NC} ${C4}│${NC} ${C6}%-20s${NC} ${C4}│${NC} ${tok_col}%-8s${NC} ${C4}│${NC}\n" \
+            "${acc_name:0:14}" "${tier:0:6}" "${max_conn}" "${active_list:0:20}" "${tok_txt}"
         ((count++))
     done
 
     if (( count == 0 )); then
-        echo -e "  ${C1}[INFO]${NC} ${C6}No accounts configured yet. Select [1] Login / Add Account.${NC}"
+        printf "  ${C4}│${NC} ${GRAY}%-68s${NC} ${C4}│${NC}\n" "No accounts configured yet. Select [1] Login / Add Account."
     fi
+    echo -e "  ${C4}╰────────────────┴────────┴──────────┴──────────────────────┴──────────╯${NC}"
 }
 
 login_account() {
+    print_banner
     print_section_header "Login to Hide.me Account"
-    echo -e "  ${GRAY}Free tier allows 1 active location per account; Paid tier allows 10.${NC}\n"
+
+    echo -e "  ${C4}╭──────────────────────────────────────────────────────────────────────╮${NC}"
+    echo -e "  ${C4}│${NC}  ${C1}Free Tier :${NC}  ${C6}1 active location per account (add multiple free accs)${NC} ${C4}│${NC}"
+    echo -e "  ${C4}│${NC}  ${C1}Paid Tier :${NC}  ${C6}Up to 10 simultaneous locations on a single account${NC}    ${C4}│${NC}"
+    echo -e "  ${C4}╰──────────────────────────────────────────────────────────────────────╯${NC}"
+    echo ""
 
     read -rp "$(echo -e "  ${C1}>${NC} ${C6}Profile Name (e.g. free1, main):${NC} ")" acc_name || exit 0
     acc_name="${acc_name//[^a-zA-Z0-9_-]/}"
@@ -57,11 +70,15 @@ login_account() {
 
     read -rp "$(echo -e "  ${C1}>${NC} ${C6}Account Tier [free/paid] (default: free):${NC} ")" tier || exit 0
     tier="${tier:-free}"
+    tier="${tier,,}"
     local max_conn=1
     local auth_host="free-nl.hideservers.net"
-    if [[ "${tier}" == "paid" ]]; then
+    if [[ "${tier}" == "paid" || "${tier}" == "pro" ]]; then
+        tier="paid"
         max_conn=10
         auth_host="nl.hideservers.net"
+    else
+        tier="free"
     fi
 
     read -rp "$(echo -e "  ${C1}>${NC} ${C6}Hide.me Username:${NC} ")" hm_user || exit 0
@@ -83,6 +100,7 @@ login_account() {
         return 1
     fi
 
+    echo ""
     log_info "Authenticating with ${auth_host}..."
     if "${HIDEROUTE_BIN_DIR}/hide.me" --ca "${ca_file}" -t "${token_file}" -u "${hm_user}" -P "${hm_pass}" token "${auth_host}" >/tmp/hr_login.log 2>&1; then
         if [[ -s "${token_file}" ]]; then
@@ -94,8 +112,11 @@ username="${hm_user}"
 created_at="$(date '+%Y-%m-%d %H:%M:%S')"
 EOF
             chmod 600 "${acc_dir}/meta.env"
-            log_ok "Account '${acc_name}' (${tier}) authenticated successfully."
             rm -f /tmp/hr_login.log
+            echo ""
+            echo -e "  ${C4}╭──────────────────────────────────────────────────────────────────────╮${NC}"
+            printf "  ${C4}│${NC}  ${BGREEN}[OK]${NC} ${C6}%-62s${NC} ${C4}│${NC}\n" "Account '${acc_name}' (${tier}, max ${max_conn} slots) authenticated."
+            echo -e "  ${C4}╰──────────────────────────────────────────────────────────────────────╯${NC}"
             return 0
         fi
     fi
@@ -108,7 +129,8 @@ EOF
 }
 
 delete_account() {
-    echo ""
+    print_banner
+    print_section_header "Remove Account"
     list_accounts
     echo ""
     read -rp "$(echo -e "  ${C1}>${NC} ${C6}Account Profile Name to remove:${NC} ")" acc_name || exit 0
@@ -122,7 +144,8 @@ delete_account() {
 }
 
 assign_account_to_location() {
-    echo ""
+    print_banner
+    print_section_header "Assign Account to Location"
     list_accounts
     echo ""
     list_locations_compact
@@ -193,17 +216,19 @@ accounts_menu() {
         print_section_header "Account & Login Manager"
         list_accounts
         echo ""
-        echo -e "  ${BGREEN}[1]${NC} ${C6}Login / Add New Hide.me Account${NC}"
-        echo -e "  ${BRED}[2]${NC} ${C6}Remove Account${NC}"
-        echo -e "  ${AMBER}[3]${NC} ${C6}Assign Account to Specific Location${NC}"
-        echo -e "  ${GRAY}[0] Back to Main Menu${NC}"
+        echo -e "  ${C4}╭──────────────────────────────────────────────────────────────────────╮${NC}"
+        printf "  ${C4}│${NC}   ${BGREEN}%-4s${NC} ${C6}%-26s${NC} ${GRAY}%-34s${NC} ${C4}│${NC}\n" "[1]" "Login / Add New Account" "Authenticate a Free or Pro account"
+        printf "  ${C4}│${NC}   ${BRED}%-4s${NC} ${C6}%-26s${NC} ${GRAY}%-34s${NC} ${C4}│${NC}\n" "[2]" "Remove Account" "Delete saved token & profile"
+        printf "  ${C4}│${NC}   ${AMBER}%-4s${NC} ${C6}%-26s${NC} ${GRAY}%-34s${NC} ${C4}│${NC}\n" "[3]" "Assign Account to Node" "Bind an account to a location ID"
+        printf "  ${C4}│${NC}   ${GRAY}%-4s %-61s${NC} ${C4}│${NC}\n" "[0]" "Back to Main Menu"
+        echo -e "  ${C4}╰──────────────────────────────────────────────────────────────────────╯${NC}"
         echo ""
-        read -rp "$(echo -e "  ${C1}>${NC} ${C6}Select option:${NC} ")" choice || exit 0
+        read -rp "$(echo -e "  ${C1}>${NC} ${C6}Select [0-3]:${NC} ")" choice || exit 0
         case "${choice}" in
             1) login_account; pause_prompt ;;
             2) delete_account; pause_prompt ;;
             3) assign_account_to_location; pause_prompt ;;
-            0) return 0 ;;
+            0|q|Q|"") return 0 ;;
             *) log_warn "Invalid option."; sleep 1 ;;
         esac
     done

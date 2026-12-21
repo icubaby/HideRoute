@@ -6,34 +6,37 @@ run_speed_and_ping_test() {
 
     local running_ids
     running_ids=" $(get_running_node_ids) "
+    if [[ -z "${running_ids// /}" ]]; then
+        log_warn "No active locations to test. Start at least one location first."
+        return 0
+    fi
 
-    printf "  ${BOLD}${C1}%-10s %-7s %-16s %-10s %-11s %-12s${NC}\n" \
-        "CODE" "PORT" "EXIT IP" "LATENCY" "PKT LOSS" "DL SPEED"
-    echo -e "  ${C4}------------------------------------------------------------------------${NC}"
+    echo -e "  ${C4}╭───────────┬───────┬─────────────────┬─────────┬───────┬────────────┬──────────────────────────╮${NC}"
+    printf "  ${C4}│${NC} ${BOLD}${C1}%-9s${NC} ${C4}│${NC} ${BOLD}${C1}%-5s${NC} ${C4}│${NC} ${BOLD}${C1}%-15s${NC} ${C4}│${NC} ${BOLD}${C1}%-7s${NC} ${C4}│${NC} ${BOLD}${C1}%-5s${NC} ${C4}│${NC} ${BOLD}${C1}%-10s${NC} ${C4}│${NC} ${BOLD}${C1}%-24s${NC} ${C4}│${NC}\n" \
+        "CODE" "PORT" "EXIT IP" "PING" "LOSS" "DL SPEED" "CITY / DATACENTER"
+    echo -e "  ${C4}├───────────┼───────┼─────────────────┼─────────┼───────┼────────────┼──────────────────────────┤${NC}"
 
-    local tested=0
     while IFS='|' read -r id code name tier host port bw acc; do
         [[ -z "${id}" ]] && continue
         [[ "${running_ids}" != *" ${id} "* ]] && continue
-        ((tested++))
 
         local proxy="127.0.0.1:${port}"
         local ip
-        ip=$(curl -s --max-time 5 --socks5-hostname "${proxy}" https://api.ipify.org 2>/dev/null || echo "FAIL")
+        ip=$(fetch_exit_ip "${port}" 5 || echo "FAIL")
 
         if [[ "${ip}" == "FAIL" || -z "${ip}" ]]; then
-            printf "  ${C1}%-10s${NC} ${C6}%-7s${NC} ${BRED}%-16s${NC} %-10s %-11s %-12s\n" \
-                "${code}" "${port}" "UNREACHABLE" "-" "100%" "-"
+            printf "  ${C4}│${NC} ${C1}%-9s${NC} ${C4}│${NC} ${C6}%-5s${NC} ${C4}│${NC} ${BRED}%-15s${NC} ${C4}│${NC} ${GRAY}%-7s${NC} ${C4}│${NC} ${BRED}%-5s${NC} ${C4}│${NC} ${GRAY}%-10s${NC} ${C4}│${NC} ${GRAY}%-24s${NC} ${C4}│${NC}\n" \
+                "${code:0:9}" "${port:0:5}" "UNREACHABLE" "-" "100%" "-" "-"
             continue
         fi
 
         local ok_cnt=0 total_ms=0 probe_i=0
         for probe_i in 1 2 3 4 5; do
-            local p_time
-            p_time=$(curl -o /dev/null -s -w '%{time_starttransfer}' --max-time 3 --socks5-hostname "${proxy}" https://cp.cloudflare.com/generate_204 2>/dev/null || echo "0")
-            local p_ms
-            p_ms=$(awk -v t="${p_time}" 'BEGIN {printf "%.0f", t*1000}')
-            if (( p_ms > 0 )); then
+            local probe_out p_code p_time p_ms
+            probe_out=$(LC_ALL=C curl -o /dev/null -s -w '%{http_code} %{time_starttransfer}' --max-time 3 --socks5-hostname "${proxy}" https://cp.cloudflare.com/generate_204 2>/dev/null || true)
+            read -r p_code p_time <<< "${probe_out:-000 0}"
+            p_ms=$(LC_ALL=C awk -v t="${p_time:-0}" 'BEGIN {printf "%.0f", t*1000}')
+            if [[ "${p_code}" == "204" ]] && (( p_ms > 0 )); then
                 ((ok_cnt++))
                 total_ms=$((total_ms + p_ms))
             fi
@@ -49,18 +52,18 @@ run_speed_and_ping_test() {
         (( loss > 0 && loss < 50 )) && loss_color="${YELLOW}"
         (( loss >= 50 )) && loss_color="${BRED}"
 
-        local speed_bps
-        speed_bps=$(curl -o /dev/null -s -w '%{speed_download}' --max-time 10 --socks5-hostname "${proxy}" "https://speed.cloudflare.com/__down?bytes=5000000" 2>/dev/null || echo "0")
-        local speed_mbps
-        speed_mbps=$(awk -v s="${speed_bps}" 'BEGIN {printf "%.1f Mbps", (s*8)/1000000}')
+        local dl_stats speed_mbps
+        dl_stats=$(LC_ALL=C curl -o /dev/null -s -w '%{size_download} %{time_total} %{time_starttransfer}' --max-time 10 --socks5-hostname "${proxy}" "https://speed.cloudflare.com/__down?bytes=25000000" 2>/dev/null || true)
+        speed_mbps=$(printf '%s\n' "${dl_stats:-0 0 0}" | LC_ALL=C awk 'NR==1 {dt=$2-$3; if ($1>0 && dt>0.05) printf "%.1f Mbps", ($1*8)/(dt*1000000); else if ($1>0 && $2>0) printf "%.1f Mbps", ($1*8)/($2*1000000); else print "0.0 Mbps"}')
 
-        printf "  ${C1}%-10s${NC} ${C6}%-7s${NC} ${C6}%-16s${NC} %-10s ${loss_color}%-11s${NC} ${TEAL}%-12s${NC}\n" \
-            "${code}" "${port}" "${ip}" "${avg_ms}" "${loss}%" "${speed_mbps}"
+        local geo_info
+        geo_info=$(fetch_geo_info "${ip}" 24)
+
+        printf "  ${C4}│${NC} ${C1}%-9s${NC} ${C4}│${NC} ${C6}%-5s${NC} ${C4}│${NC} ${C6}%-15s${NC} ${C4}│${NC} ${C6}%-7s${NC} ${C4}│${NC} ${loss_color}%-5s${NC} ${C4}│${NC} ${TEAL}%-10s${NC} ${C4}│${NC} ${GRAY}%-24s${NC} ${C4}│${NC}\n" \
+            "${code:0:9}" "${port:0:5}" "${ip:0:15}" "${avg_ms:0:7}" "${loss}%" "${speed_mbps:0:10}" "${geo_info:0:24}"
     done < "${HIDEROUTE_LOCATIONS_DB}"
 
-    if (( tested == 0 )); then
-        log_warn "No active locations to test. Start at least one location first."
-    fi
+    echo -e "  ${C4}╰───────────┴───────┴─────────────────┴─────────┴───────┴────────────┴──────────────────────────╯${NC}"
 }
 
 update_hideroute() {
@@ -99,8 +102,30 @@ update_hideroute() {
     ln -sf "${HIDEROUTE_DIR}/bin/hm" /usr/local/bin/hm
     rm -rf "${tmp_dir}"
 
+    local missing_sync=()
+    if [[ -f /etc/x-ui/x-ui.db || -f /var/lib/marzban/xray_config.json || -f /var/lib/pasarguard/xray_config.json || -f /var/lib/marzneshin/xray_config.json ]]; then
+        command -v jq >/dev/null 2>&1 || missing_sync+=(jq)
+    fi
+    if [[ -f /etc/x-ui/x-ui.db ]]; then
+        command -v sqlite3 >/dev/null 2>&1 || missing_sync+=(sqlite3)
+    fi
+    if (( ${#missing_sync[@]} > 0 )); then
+        export DEBIAN_FRONTEND=noninteractive
+        apt-get update -qq >/dev/null 2>&1 || true
+        apt-get install -y -qq --no-install-recommends "${missing_sync[@]}" >/dev/null 2>&1 || true
+    fi
+
     source "${HIDEROUTE_DIR}/core/common.sh"
-    log_ok "HideRoute v${HIDEROUTE_VERSION} updated successfully! All accounts and active nodes preserved."
+    source "${HIDEROUTE_DIR}/modules/panel_sync.sh"
+    source "${HIDEROUTE_DIR}/core/service.sh"
+    source "${HIDEROUTE_DIR}/modules/watchdog.sh"
+    install_systemd_template
+    ensure_watchdog_running
+
+    echo ""
+    echo -e "  ${C4}╭──────────────────────────────────────────────────────────────────────╮${NC}"
+    printf "  ${C4}│${NC}  ${BGREEN}[OK]${NC} ${C6}%-62s${NC} ${C4}│${NC}\n" "HideRoute v${HIDEROUTE_VERSION} updated! Accounts & active nodes kept."
+    echo -e "  ${C4}╰──────────────────────────────────────────────────────────────────────╯${NC}"
     sleep 1
     [[ -t 0 ]] && exec /usr/local/bin/hm
     exit 0

@@ -59,9 +59,9 @@ Add your Hide.me accounts and press **`[3]`**. HideRoute benchmarks servers in p
 </td>
 <td width="50%" valign="top">
 
-**Fixed Auto-Reconnect**
+**Auto-Panel Outbound Sync**
 
-Always running silently in the background. If a location drops or freezes, HideRoute automatically reconnects it to the **exact same country** — never switching unexpectedly.
+Automatically detects **3x-ui / x-ui**, **Marzban**, **PasarGuard**, and **Marzneshin** — creating, updating ports, and removing `HideRoute-<CODE>` outbounds automatically (with auto-backup before every write).
 
 </td>
 </tr>
@@ -101,20 +101,24 @@ Always running silently in the background. If a location drops or freezes, HideR
 <td>Stop specific nodes by ID or type <code>all</code> to gracefully shut down every active location.</td>
 </tr>
 <tr>
-<td valign="top"><b>[6] Change Port</b></td>
-<td>Reassign any location's local SOCKS5 port within the safe private range <code>40000–60000</code> with conflict detection.</td>
+<td valign="top"><b>[6] Change IP (Rotate)</b></td>
+<td>Switch an active country to a fresh exit IP with live ping &amp; City/Datacenter comparison table (<code>[y] Keep</code> / <code>[n] Try Next IP</code>).</td>
 </tr>
 <tr>
-<td valign="top"><b>[7] Speed &amp; Ping Test</b></td>
-<td>Measures real latency, end-to-end <b>Packet Loss (%)</b> inside each tunnel, and Cloudflare download throughput.</td>
+<td valign="top"><b>[7] Change Port</b></td>
+<td>Reassign any location's local SOCKS5 port within the safe private range <code>40000–60000</code> with automatic VPN panel sync &amp; conflict detection.</td>
 </tr>
 <tr>
-<td valign="top"><b>[8] Update HideRoute</b></td>
+<td valign="top"><b>[8] Speed &amp; Ping Test</b></td>
+<td>Measures real latency, end-to-end <b>Packet Loss (%)</b> inside each tunnel, Cloudflare download throughput, and live <b>City / Datacenter</b> info.</td>
+</tr>
+<tr>
+<td valign="top"><b>[9] Update HideRoute</b></td>
 <td>One-click self-update directly from GitHub while keeping all your saved accounts, ports, and active nodes intact.</td>
 </tr>
 <tr>
-<td valign="top"><b>[9] Uninstall</b></td>
-<td>Zero-residue cleanup of all namespaces, systemd units, firewall rules, tokens, and the global <code>hm</code> command.</td>
+<td valign="top"><b>[10] Uninstall</b></td>
+<td>Zero-residue cleanup of all namespaces, systemd units, synced panel outbounds, firewall rules, tokens, and the global <code>hm</code> command.</td>
 </tr>
 </table>
 
@@ -170,14 +174,16 @@ hm
 - Select **`[3] Auto-Best Connect`** to automatically connect to the fastest 0% packet-loss location(s), or **`[4] Start Location`** to pick a country manually.
 - Select **`[2] Status Dashboard`** to view your active local SOCKS5 port (e.g. `127.0.0.1:41101`) and live Exit IP.
 
-**4. Connect your proxy panel (Outbound):**
+**4. Connect your proxy panel (Auto-Synced or Manual Outbound):**
 
 > [!IMPORTANT]
-> Every HideRoute SOCKS5 port is strictly bound to **`127.0.0.1`** (loopback only) and is **never** exposed to the public internet. Plug it into any panel or outbound config (Xray, sing-box, Clash, etc.):
+> **Auto-Sync:** If **3x-ui / x-ui**, **Marzban**, **PasarGuard**, or **Marzneshin** is installed on the same server, HideRoute automatically creates, updates ports, and cleans up **`HideRoute-<CODE>`** outbounds for you.
+>
+> Every HideRoute SOCKS5 port is strictly bound to **`127.0.0.1`** (loopback only) and is **never** exposed to the public internet. For standalone setups, plug it into any panel or outbound config:
 
 ```json
 {
-  "tag": "hr-nl",
+  "tag": "HideRoute-NL-FREE",
   "protocol": "socks",
   "settings": {
     "servers": [
@@ -210,6 +216,7 @@ HideRoute/
 ├── modules/
 │   ├── accounts.sh          Multi-account login & token vault
 │   ├── locations.sh         Free & Pro location registry
+│   ├── panel_sync.sh        Auto outbound sync (3x-ui, Marzban, PasarGuard, Marzneshin)
 │   ├── tools.sh             Speedtest, packet loss check & self-updater
 │   ├── uninstall.sh         Zero-residue clean uninstaller
 │   └── watchdog.sh          Background fixed-location auto-reconnect

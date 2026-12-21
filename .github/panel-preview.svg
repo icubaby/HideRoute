@@ -41,7 +41,7 @@
       <text x="36" y="90" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="900" fill="#F5EFE6" letter-spacing="1.2">MULTI-LOCATION SOCKS5 GATEWAY</text>
 
       <rect x="756" y="22" width="180" height="28" rx="7" fill="#F5EFE6" stroke="#14100E" stroke-width="2.5"/>
-      <text x="846" y="41" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="900" fill="#14100E">V1.0.0  •  LINUX</text>
+      <text x="846" y="41" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="900" fill="#14100E">V2.0.0  •  LINUX</text>
 
       <rect x="756" y="58" width="180" height="28" rx="7" fill="#14100E"/>
       <text x="846" y="77" text-anchor="middle" font-family="'Segoe UI', Arial, sans-serif" font-size="12" font-weight="900" fill="#F5EFE6">● AUTO-RECONNECT</text>
@@ -60,18 +60,18 @@
 
         <text x="0" y="108"><tspan fill="#F5EFE6">[4]</tspan><tspan fill="#F5EFE6">  START LOCATION</tspan><tspan x="305" fill="#B5A698" font-weight="700">Start selected country (e.g. 1,3)</tspan></text>
         <text x="0" y="142"><tspan fill="#F5EFE6">[5]</tspan><tspan fill="#F5EFE6">  STOP LOCATION</tspan><tspan x="305" fill="#B5A698" font-weight="700">Stop selected country or 'all'</tspan></text>
-        <text x="0" y="176"><tspan fill="#F5EFE6">[6]</tspan><tspan fill="#F5EFE6">  CHANGE PORT</tspan><tspan x="305" fill="#B5A698" font-weight="700">Set SOCKS5 port (40000-60000)</tspan></text>
-        <text x="0" y="210"><tspan fill="#F5EFE6">[7]</tspan><tspan fill="#F5EFE6">  SPEED &amp; PING TEST</tspan><tspan x="305" fill="#B5A698" font-weight="700">Latency, Packet Loss &amp; Download Speed</tspan></text>
-        <text x="0" y="244"><tspan fill="#F5EFE6">[8]</tspan><tspan fill="#F5EFE6">  UPDATE HIDEROUTE</tspan><tspan x="305" fill="#B5A698" font-weight="700">Pull latest version directly from GitHub</tspan></text>
-        <text x="0" y="278"><tspan fill="#F5EFE6">[9]</tspan><tspan fill="#F5EFE6">  UNINSTALL</tspan><tspan x="305" fill="#B5A698" font-weight="700">Complete zero-residue removal</tspan></text>
-        <text x="0" y="314" fill="#8C7D71">[0]  EXIT</text>
+        <text x="0" y="176"><tspan fill="#F5EFE6">[6]</tspan><tspan fill="#F5EFE6">  CHANGE IP (ROTATE)</tspan><tspan x="305" fill="#B5A698" font-weight="700">Switch to a fresh IP with ping &amp; geo</tspan></text>
+        <text x="0" y="210"><tspan fill="#F5EFE6">[7]</tspan><tspan fill="#F5EFE6">  CHANGE PORT</tspan><tspan x="305" fill="#B5A698" font-weight="700">Set SOCKS5 port (40000-60000)</tspan></text>
+        <text x="0" y="244"><tspan fill="#F5EFE6">[8]</tspan><tspan fill="#F5EFE6">  SPEED &amp; PING TEST</tspan><tspan x="305" fill="#B5A698" font-weight="700">Latency, Packet Loss &amp; Download Speed</tspan></text>
+        <text x="0" y="278"><tspan fill="#F5EFE6">[9]</tspan><tspan fill="#F5EFE6">  UPDATE HIDEROUTE</tspan><tspan x="305" fill="#B5A698" font-weight="700">Pull latest version directly from GitHub</tspan></text>
+        <text x="0" y="312"><tspan fill="#F5EFE6">[10]</tspan><tspan fill="#F5EFE6"> UNINSTALL</tspan><tspan x="305" fill="#B5A698" font-weight="700">Complete zero-residue removal</tspan></text>
       </g>
 
       <g transform="translate(0, 536)" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="900">
-        <rect x="0" y="-14" width="248" height="28" rx="7" fill="#F5EFE6"/>
-        <text x="14" y="5" fill="#14100E">HIDEROUTE  ▸  CHOOSE 0-9:</text>
-        <text x="264" y="5" fill="#F5EFE6" font-size="16">3</text>
-        <rect x="278" y="-10" width="10" height="19" fill="#F5EFE6"/>
+        <rect x="0" y="-14" width="256" height="28" rx="7" fill="#F5EFE6"/>
+        <text x="14" y="5" fill="#14100E">HIDEROUTE  ▸  CHOOSE 0-10:</text>
+        <text x="272" y="5" fill="#F5EFE6" font-size="16">3</text>
+        <rect x="286" y="-10" width="10" height="19" fill="#F5EFE6"/>
       </g>
     </g>
   </g>

@@ -54,18 +54,23 @@ list_locations_compact() {
     local running_ids
     running_ids=" $(get_running_node_ids) "
 
-    printf "  ${BOLD}${C1}%-4s %-11s %-24s %-6s %-7s %-10s %-8s${NC}\n" \
-        "ID" "CODE" "LOCATION" "TIER" "PORT" "ACCOUNT" "STATUS"
-    echo -e "  ${C4}----------------------------------------------------------------------------${NC}"
+    echo -e "  ${C4}╭────┬───────────┬───────────────────────┬──────┬───────┬──────────┬───────╮${NC}"
+    printf "  ${C4}│${NC} ${BOLD}${C1}%-2s${NC} ${C4}│${NC} ${BOLD}${C1}%-9s${NC} ${C4}│${NC} ${BOLD}${C1}%-21s${NC} ${C4}│${NC} ${BOLD}${C1}%-4s${NC} ${C4}│${NC} ${BOLD}${C1}%-5s${NC} ${C4}│${NC} ${BOLD}${C1}%-8s${NC} ${C4}│${NC} ${BOLD}${C1}%-5s${NC} ${C4}│${NC}\n" \
+        "ID" "CODE" "LOCATION" "TIER" "PORT" "ACCOUNT" "STATE"
+    echo -e "  ${C4}├────┼───────────┼───────────────────────┼──────┼───────┼──────────┼───────┤${NC}"
+
     while IFS='|' read -r id code name tier host port bw acc; do
         [[ -z "${id}" ]] && continue
-        local status_str="${GRAY}OFF${NC}"
+        local state_txt="OFF" state_col="${GRAY}"
         if [[ "${running_ids}" == *" ${id} "* ]]; then
-            status_str="${BGREEN}ON${NC}"
+            state_txt="ON"
+            state_col="${BGREEN}"
         fi
-        local tier_color="${C1}${tier}${NC}"
-        [[ "${tier}" == "paid" ]] && tier_color="${C5}${tier}${NC}"
-        printf "  ${C6}%-4s${NC} ${C1}%-11s${NC} %-24s %-17b ${C6}%-7s${NC} %-10s %-14b\n" \
-            "${id}" "${code}" "${name}" "${tier_color}" "${port}" "${acc}" "${status_str}"
+        local tier_col="${C1}"
+        [[ "${tier}" == "paid" ]] && tier_col="${AMBER}"
+        printf "  ${C4}│${NC} ${C6}%-2s${NC} ${C4}│${NC} ${C1}%-9s${NC} ${C4}│${NC} ${C6}%-21s${NC} ${C4}│${NC} ${tier_col}%-4s${NC} ${C4}│${NC} ${C6}%-5s${NC} ${C4}│${NC} ${GRAY}%-8s${NC} ${C4}│${NC} ${state_col}%-5s${NC} ${C4}│${NC}\n" \
+            "${id:0:2}" "${code:0:9}" "${name:0:21}" "${tier:0:4}" "${port:0:5}" "${acc:0:8}" "${state_txt}"
     done < "${HIDEROUTE_LOCATIONS_DB}"
+
+    echo -e "  ${C4}╰────┴───────────┴───────────────────────┴──────┴───────┴──────────┴───────╯${NC}"
 }

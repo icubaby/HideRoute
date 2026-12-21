@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-export HIDEROUTE_VERSION="1.0.1"
+export HIDEROUTE_VERSION="2.0.0"
 export HIDEROUTE_DIR="${HIDEROUTE_DIR:-/opt/hideroute}"
 export HIDEROUTE_CONF_DIR="/etc/hideroute"
 export HIDEROUTE_ACCOUNTS_DIR="${HIDEROUTE_CONF_DIR}/accounts"
@@ -37,7 +37,7 @@ NC='\033[0m'
 
 require_root() {
     if [[ "${EUID}" -ne 0 ]]; then
-        echo -e "  ${BRED}[ERROR]${NC} Please run HideRoute as root (${C1}sudo hm${NC})."
+        echo -e "  ${BRED}[ERR]${NC}  Please run HideRoute as root (${C1}sudo hm${NC})."
         exit 1
     fi
 }
@@ -86,7 +86,7 @@ log_err()   { echo -e "  ${BRED}[ERR]${NC}  ${RED}$*${NC}"; }
 
 get_running_node_ids() {
     systemctl list-units --type=service --state=running 'hideroute@*.service' --no-legend 2>/dev/null \
-        | grep -oE '@[0-9]+' | tr -d '@' | tr '\n' ' '
+        | awk '{if (match($1, /@[0-9]+/)) printf "%s ", substr($1, RSTART+1, RLENGTH-1)}'
 }
 
 get_total_hideroute_usage() {
@@ -101,6 +101,59 @@ get_total_hideroute_usage() {
     echo "${res:-0.0% / 0.0M}"
 }
 
+fetch_exit_ip() {
+    local port="$1"
+    local timeout_s="${2:-3}"
+    local ip=""
+    ip=$(curl -s --max-time "${timeout_s}" --socks5-hostname "127.0.0.1:${port}" https://api.ipify.org 2>/dev/null | tr -d '[:space:]' || true)
+    if ! [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ || "${ip}" =~ ^[0-9a-fA-F:]+$ ]]; then
+        ip=$(curl -s --max-time "${timeout_s}" --socks5-hostname "127.0.0.1:${port}" https://icanhazip.com 2>/dev/null | tr -d '[:space:]' || true)
+    fi
+    if [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ || "${ip}" =~ ^[0-9a-fA-F:]+$ ]]; then
+        echo "${ip}"
+        return 0
+    fi
+    return 1
+}
+
+fetch_geo_info() {
+    local ip="$1"
+    local max_len="${2:-25}"
+    [[ -z "${ip}" ]] && { echo "-"; return 0; }
+    local geo
+    geo=$(curl -s --max-time 3 "http://ip-api.com/line/${ip}?fields=city,isp" 2>/dev/null \
+        | awk 'NR==1{c=$0} NR==2{print c " / " $0}' | cut -c1-"${max_len}" || true)
+    echo "${geo:--}"
+}
+
+measure_ping_ms() {
+    local port="$1"
+    local lat_s
+    lat_s=$(LC_ALL=C curl -o /dev/null -s -w '%{time_starttransfer}' --max-time 4 --socks5-hostname "127.0.0.1:${port}" https://cp.cloudflare.com/generate_204 2>/dev/null || echo "0")
+    LC_ALL=C awk -v t="${lat_s:-0}" 'BEGIN {if (t>0) printf "%.0fms", t*1000; else print "-"}'
+}
+
+resolve_host_pool() {
+    local host="$1"
+    local ips=()
+    local ip
+    while IFS= read -r ip; do
+        [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && ips+=("${ip}")
+    done < <(getent ahostsv4 "${host}" 2>/dev/null | awk '{print $1}' | sort -u)
+
+    local doh_json
+    doh_json=$(curl -s --max-time 3 -H "accept: application/dns-json" "https://cloudflare-dns.com/dns-query?name=${host}&type=A" 2>/dev/null || true)
+    if [[ -n "${doh_json}" ]]; then
+        while IFS= read -r ip; do
+            [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && ips+=("${ip}")
+        done < <(printf '%s' "${doh_json}" | grep -oE '"data":"([0-9]{1,3}\.){3}[0-9]{1,3}"' | cut -d'"' -f4)
+    fi
+
+    if (( ${#ips[@]} > 0 )); then
+        printf '%s\n' "${ips[@]}" | awk '!seen[$0]++'
+    fi
+}
+
 validate_port() {
     local port="$1"
     if ! [[ "${port}" =~ ^[0-9]+$ ]]; then
@@ -111,12 +164,17 @@ validate_port() {
         log_err "Port must be between ${PORT_MIN} and ${PORT_MAX}."
         return 1
     fi
-    if ss -tuln 2>/dev/null | grep -q ":${port} "; then
+    if ss -tuln 2>/dev/null | awk '{print $5}' | grep -qE ":${port}$"; then
         log_err "Port ${port} is already in use on this server."
         return 1
     fi
     if [[ -f "${HIDEROUTE_LOCATIONS_DB}" ]] && awk -F'|' -v p="${port}" '$6 == p {found=1} END {exit !found}' "${HIDEROUTE_LOCATIONS_DB}"; then
         log_err "Port ${port} is already assigned to another HideRoute location."
+        return 1
+    fi
+    if [[ -f "/etc/psiroute/locations.db" ]] && awk -F'|' -v p="${port}" \
+        '$4 == p || ($4 + 1000) == p {found=1} END {exit !found}' "/etc/psiroute/locations.db"; then
+        log_err "Port ${port} conflicts with a PsiRoute port on this server."
         return 1
     fi
     return 0
@@ -125,11 +183,11 @@ validate_port() {
 format_bytes() {
     local bytes="${1:-0}"
     if (( bytes >= 1073741824 )); then
-        awk -v b="${bytes}" 'BEGIN {printf "%.2f GB", b/1073741824}'
+        LC_ALL=C awk -v b="${bytes}" 'BEGIN {printf "%.2f GB", b/1073741824}'
     elif (( bytes >= 1048576 )); then
-        awk -v b="${bytes}" 'BEGIN {printf "%.1f MB", b/1048576}'
+        LC_ALL=C awk -v b="${bytes}" 'BEGIN {printf "%.1f MB", b/1048576}'
     elif (( bytes >= 1024 )); then
-        awk -v b="${bytes}" 'BEGIN {printf "%.1f KB", b/1024}'
+        LC_ALL=C awk -v b="${bytes}" 'BEGIN {printf "%.1f KB", b/1024}'
     else
         echo "${bytes} B"
     fi

@@ -13,6 +13,7 @@ export HIDEROUTE_DIR="$(cd -P "${BIN_DIR}/.." && pwd)"
 
 source "${HIDEROUTE_DIR}/core/common.sh"
 source "${HIDEROUTE_DIR}/modules/locations.sh"
+source "${HIDEROUTE_DIR}/modules/panel_sync.sh"
 source "${HIDEROUTE_DIR}/modules/accounts.sh"
 source "${HIDEROUTE_DIR}/core/service.sh"
 source "${HIDEROUTE_DIR}/modules/watchdog.sh"
@@ -52,30 +53,36 @@ main_menu() {
         for d in "${HIDEROUTE_ACCOUNTS_DIR}"/*; do
             [[ -d "${d}" && -s "${d}/accessToken.txt" ]] && ((acc_count++))
         done
-        local active_nodes
+        local active_nodes total_usage wd_state wd_color
         active_nodes=$(get_running_node_ids | wc -w)
-        local total_usage
         total_usage=$(get_total_hideroute_usage)
+        wd_state="OFF"
+        wd_color="${BRED}"
+        if systemctl is-active --quiet hideroute-watchdog.timer 2>/dev/null; then
+            wd_state="ON"
+            wd_color="${BGREEN}"
+        fi
 
         echo -e "  ${C4}╭──────────────────────────────────────────────────────────────────────╮${NC}"
-        printf "  ${C4}│${NC}  ${C1}Acc:${NC} ${AMBER}%-2s${NC} ${C4}│${NC} ${C1}Nodes:${NC} ${BGREEN}%-2s${NC} ${C4}│${NC} ${C1}Usage:${NC} ${TEAL}%-15s${NC} ${C4}│${NC} ${C1}Auto-Reconnect:${NC} ${BGREEN}%-4s${NC} ${C4}│${NC}\n" \
-            "${acc_count}" "${active_nodes}" "${total_usage}" "ON"
+        printf "  ${C4}│${NC}  ${C1}Accounts:${NC} ${AMBER}%-3s${NC} ${C4}│${NC} ${C1}Nodes:${NC} ${BGREEN}%-2s${NC} ${C4}│${NC} ${C1}Usage:${NC} ${TEAL}%-15s${NC} ${C4}│${NC} ${C1}Watchdog:${NC} ${wd_color}%-4s${NC} ${C4}│${NC}\n" \
+            "${acc_count}" "${active_nodes}" "${total_usage}" "${wd_state}"
         echo -e "  ${C4}├──────────────────────────────────────────────────────────────────────┤${NC}"
         printf "  ${C4}│${NC}                                                                      ${C4}│${NC}\n"
-        printf "  ${C4}│${NC}   ${AMBER}[1]${NC}  ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "Account Login" "Add or manage Hide.me accounts"
-        printf "  ${C4}│${NC}   ${C6}[2]${NC}  ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "Status Dashboard" "Ports, CPU/RAM, Traffic & Exit IP"
-        printf "  ${C4}│${NC}   ${YELLOW}[3]${NC}  ${YELLOW}%-22s${NC} ${C6}%-38s${NC} ${C4}│${NC}\n" "Auto-Best Connect" "Pick best ping & 0% loss locations"
-        printf "  ${C4}│${NC}   ${BGREEN}[4]${NC}  ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "Start Location" "Start selected country (e.g. 1,3)"
-        printf "  ${C4}│${NC}   ${BRED}[5]${NC}  ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "Stop Location" "Stop active country or 'all'"
-        printf "  ${C4}│${NC}   ${C1}[6]${NC}  ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "Change Port" "Set SOCKS5 port (${PORT_MIN}-${PORT_MAX})"
-        printf "  ${C4}│${NC}   ${TEAL}[7]${NC}  ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "Speed & Ping Test" "Latency, Packet Loss & Download Speed"
-        printf "  ${C4}│${NC}   ${C3}[8]${NC}  ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "Update HideRoute" "Pull latest version from GitHub"
-        printf "  ${C4}│${NC}   ${DRED}[9]${NC}  ${RED}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "Uninstall" "Complete clean removal"
+        printf "  ${C4}│${NC}   ${AMBER}%-4s${NC} ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "[1]" "Account Login" "Add or manage Hide.me accounts"
+        printf "  ${C4}│${NC}   ${C6}%-4s${NC} ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "[2]" "Status Dashboard" "Ports, CPU/RAM, Traffic & Exit IP"
+        printf "  ${C4}│${NC}   ${YELLOW}%-4s${NC} ${YELLOW}%-22s${NC} ${C6}%-38s${NC} ${C4}│${NC}\n" "[3]" "Auto-Best Connect" "Pick best ping & 0% loss locations"
+        printf "  ${C4}│${NC}   ${BGREEN}%-4s${NC} ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "[4]" "Start Location" "Start country (e.g. 1 or 1,3,5)"
+        printf "  ${C4}│${NC}   ${BRED}%-4s${NC} ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "[5]" "Stop Location" "Stop active country or 'all'"
+        printf "  ${C4}│${NC}   ${AMBER}%-4s${NC} ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "[6]" "Change IP (Rotate)" "Switch to a fresh IP with ping & geo"
+        printf "  ${C4}│${NC}   ${C1}%-4s${NC} ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "[7]" "Change Port" "Set local SOCKS5 port (${PORT_MIN}-${PORT_MAX})"
+        printf "  ${C4}│${NC}   ${TEAL}%-4s${NC} ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "[8]" "Speed & Ping Test" "Latency, Packet Loss & Download Speed"
+        printf "  ${C4}│${NC}   ${C5}%-4s${NC} ${C6}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "[9]" "Update HideRoute" "Pull latest version from GitHub"
+        printf "  ${C4}│${NC}   ${DRED}%-4s${NC} ${RED}%-22s${NC} ${GRAY}%-38s${NC} ${C4}│${NC}\n" "[10]" "Uninstall" "Complete clean removal"
         printf "  ${C4}│${NC}                                                                      ${C4}│${NC}\n"
-        printf "  ${C4}│${NC}   ${GRAY}[0]  %-61s${NC} ${C4}│${NC}\n" "Exit"
+        printf "  ${C4}│${NC}   ${GRAY}%-4s %-61s${NC} ${C4}│${NC}\n" "[0]" "Exit"
         echo -e "  ${C4}╰──────────────────────────────────────────────────────────────────────╯${NC}"
         echo ""
-        read -rp "$(echo -e "  ${C4}╭─[${C6}HideRoute${C4}]─[${C1}Select 0-9${C4}]${NC}\n  ${C4}╰─>${NC} ")" choice || exit 0
+        read -rp "$(echo -e "  ${C4}╭─[${C6}HideRoute${C4}]─[${C1}Select 0-10${C4}]${NC}\n  ${C4}╰─>${NC} ")" choice || exit 0
 
         case "${choice}" in
             1) accounts_menu ;;
@@ -83,10 +90,11 @@ main_menu() {
             3) auto_best_connect; pause_prompt ;;
             4) start_locations_prompt; pause_prompt ;;
             5) stop_locations_prompt; pause_prompt ;;
-            6) change_port_prompt; pause_prompt ;;
-            7) run_speed_and_ping_test; pause_prompt ;;
-            8) update_hideroute; pause_prompt ;;
-            9) uninstall_hideroute ;;
+            6) rotate_ip_prompt; pause_prompt ;;
+            7) change_port_prompt; pause_prompt ;;
+            8) run_speed_and_ping_test; pause_prompt ;;
+            9) update_hideroute; pause_prompt ;;
+            10) uninstall_hideroute ;;
             0|q|Q|exit) echo -e "\n  ${C1}Goodbye.${NC}\n"; exit 0 ;;
             *) log_warn "Invalid selection."; sleep 1 ;;
         esac

@@ -3,8 +3,14 @@
 uninstall_hideroute() {
     print_banner
     print_section_header "Uninstall HideRoute"
-    echo -e "  ${BRED}WARNING:${NC} ${C6}This will stop all active nodes, remove network namespaces,"
-    echo -e "  systemd units, hide.me client files, saved accounts/tokens, logs, and 'hm'.${NC}\n"
+    echo -e "  ${C4}╭──────────────────────────────────────────────────────────────────────╮${NC}"
+    echo -e "  ${C4}│${NC}  ${BRED}WARNING: Complete HideRoute Removal${NC}                                 ${C4}│${NC}"
+    echo -e "  ${C4}├──────────────────────────────────────────────────────────────────────┤${NC}"
+    echo -e "  ${C4}│${NC}  ${C6}- Stops and disables all hideroute@* & watchdog services${NC}            ${C4}│${NC}"
+    echo -e "  ${C4}│${NC}  ${C6}- Removes HideRoute-* outbounds from detected VPN panels${NC}            ${C4}│${NC}"
+    echo -e "  ${C4}│${NC}  ${C6}- Cleans network namespaces, iptables rules, tokens & 'hm' command${NC}  ${C4}│${NC}"
+    echo -e "  ${C4}╰──────────────────────────────────────────────────────────────────────╯${NC}"
+    echo ""
 
     read -rp "$(echo -e "  ${C1}>${NC} ${C6}Type ${WHITE}YES${C6} to confirm complete removal:${NC} ")" confirm || exit 0
     if [[ "${confirm,,}" != "yes" && "${confirm,,}" != "y" ]]; then
@@ -12,9 +18,11 @@ uninstall_hideroute() {
         return 0
     fi
 
+    echo ""
     log_info "Stopping all HideRoute services..."
-    systemctl stop 'hideroute@*' hideroute-watchdog.timer 2>/dev/null || true
-    systemctl disable 'hideroute@*' hideroute-watchdog.timer 2>/dev/null || true
+    systemctl --no-ask-password stop 'hideroute@*' hideroute-watchdog.timer 2>/dev/null || true
+    systemctl --no-ask-password disable 'hideroute@*' hideroute-watchdog.timer 2>/dev/null || true
+    panel_sync_remove_all "quiet"
 
     log_info "Cleaning up isolated network namespaces..."
     for ns in $(ip netns list 2>/dev/null | awk '/^hr_/{print $1}'); do
@@ -51,6 +59,9 @@ uninstall_hideroute() {
     rm -rf /etc/netns/hr_* "${HIDEROUTE_BIN_DIR}" "${HIDEROUTE_CONF_DIR}" \
            "${HIDEROUTE_STATE_DIR}" "${HIDEROUTE_LOG_DIR}" "${HIDEROUTE_DIR}"
 
-    echo -e "\n  ${BGREEN}[OK]${NC} ${C6}HideRoute and all downloaded client files have been completely removed.${NC}"
+    echo ""
+    echo -e "  ${C4}╭──────────────────────────────────────────────────────────────────────╮${NC}"
+    echo -e "  ${C4}│${NC}  ${BGREEN}[OK]${NC} ${C6}HideRoute and all downloaded files have been cleanly removed.${NC}  ${C4}│${NC}"
+    echo -e "  ${C4}╰──────────────────────────────────────────────────────────────────────╯${NC}"
     exit 0
 }
