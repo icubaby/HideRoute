@@ -124,9 +124,11 @@ start_location() {
     systemctl --no-ask-password start "hideroute@${id}.service"
 
     printf "  ${C1}[..]${NC} ${C6}Connecting #%-2s (%s) on 127.0.0.1:%s...${NC}\r" "${id}" "${name}" "${port}"
+    local host_ip
+    host_ip=$(get_host_public_ip 2>/dev/null || true)
     local waited=0
     local exit_ip=""
-    while (( waited < 14 )); do
+    while (( waited < 22 )); do
         sleep 1
         ((waited++))
         if ! systemctl is-active --quiet "hideroute@${id}.service" 2>/dev/null; then
@@ -136,8 +138,14 @@ start_location() {
             tail -n 12 "${HIDEROUTE_LOG_DIR}/loc_${id}.log" 2>/dev/null || true
             return 1
         fi
-        exit_ip=$(fetch_exit_ip "${port}" 2 || true)
-        [[ -n "${exit_ip}" ]] && break
+        if ip netns exec "hr_${id}" ip route get 1.1.1.1 2>/dev/null | grep -qE 'dev (vpn|wg[0-9])'; then
+            local cand_ip
+            cand_ip=$(fetch_exit_ip "${port}" 2 || true)
+            if [[ -n "${cand_ip}" && ( -z "${host_ip}" || "${cand_ip}" != "${host_ip}" ) ]]; then
+                exit_ip="${cand_ip}"
+                break
+            fi
+        fi
     done
     printf "\r\033[K"
 
@@ -596,9 +604,12 @@ rotate_location_ip() {
     fi
 
     log_info "Inspecting active server for #${id} (${name})..."
+    local host_ip
+    host_ip=$(get_host_public_ip 2>/dev/null || true)
+
     local orig_ip orig_ping orig_geo
     orig_ip=$(fetch_exit_ip "${port}" 4 || true)
-    if [[ -n "${orig_ip}" ]]; then
+    if [[ -n "${orig_ip}" && ( -z "${host_ip}" || "${orig_ip}" != "${host_ip}" ) ]]; then
         orig_ping=$(measure_ping_ms "${port}")
         orig_geo=$(fetch_geo_info "${orig_ip}" 25)
     else
@@ -611,13 +622,22 @@ rotate_location_ip() {
     local orig_pin=""
     [[ -f "${pin_file}" ]] && orig_pin=$(tr -d '[:space:]' < "${pin_file}" 2>/dev/null || true)
 
+    local active_ep=""
+    if [[ -n "${orig_pin}" ]]; then
+        active_ep="${orig_pin}"
+    elif [[ -f "${HIDEROUTE_LOG_DIR}/loc_${id}.log" ]]; then
+        active_ep=$(tail -n 40 "${HIDEROUTE_LOG_DIR}/loc_${id}.log" 2>/dev/null \
+            | grep -oE '([0-9]{1,3}\.){3}[0-9]{1,3}:432' | tail -n 1 | cut -d':' -f1 || true)
+    fi
+
     local pool=()
     local p_ip
     while IFS= read -r p_ip; do
         [[ -n "${p_ip}" ]] && pool+=("${p_ip}")
     done < <(resolve_host_pool "${host}")
 
-    local seen_ips=" ${orig_ip} "
+    local seen_exit_ips=" ${orig_ip} "
+    local seen_endpoints=" ${active_ep} "
     local pool_idx=0
 
     while true; do
@@ -635,8 +655,9 @@ rotate_location_ip() {
                     local cand="${pool[$((pool_idx % ${#pool[@]}))]}"
                     ((pool_idx++))
                     ((tries++))
-                    if [[ "${seen_ips}" != *" ${cand} "* ]]; then
+                    if [[ "${seen_endpoints}" != *" ${cand} "* ]]; then
                         target_pin="${cand}"
+                        seen_endpoints+="${cand} "
                         break
                     fi
                 done
@@ -644,26 +665,34 @@ rotate_location_ip() {
 
             if [[ -n "${target_pin}" ]]; then
                 echo "${target_pin}" > "${pin_file}"
-                log_info "Reconnecting #${id} (${code}) via endpoint ${target_pin} (${attempt}/3)..."
+                log_info "Reconnecting #${id} (${code}) via ${code} server ${target_pin} (${attempt}/3)..."
             else
                 rm -f "${pin_file}"
-                log_info "Reconnecting #${id} (${code}) to obtain a fresh server IP (${attempt}/3)..."
+                log_info "Reconnecting #${id} (${code}) to obtain a fresh ${code} IP (${attempt}/3)..."
             fi
 
-            systemctl --no-ask-password restart "hideroute@${id}.service"
+            systemctl --no-ask-password stop "hideroute@${id}.service" 2>/dev/null || true
+            sleep 2
+            systemctl --no-ask-password start "hideroute@${id}.service"
 
             local waited=0
             new_ip=""
-            while (( waited < 16 )); do
+            while (( waited < 22 )); do
                 sleep 1
                 ((waited++))
                 systemctl is-active --quiet "hideroute@${id}.service" 2>/dev/null || break
-                new_ip=$(fetch_exit_ip "${port}" 2 || true)
-                [[ -n "${new_ip}" ]] && break
+                if ip netns exec "hr_${id}" ip route get 1.1.1.1 2>/dev/null | grep -qE 'dev (vpn|wg[0-9])'; then
+                    local cand_exit
+                    cand_exit=$(fetch_exit_ip "${port}" 2 || true)
+                    if [[ -n "${cand_exit}" && ( -z "${host_ip}" || "${cand_exit}" != "${host_ip}" ) ]]; then
+                        new_ip="${cand_exit}"
+                        break
+                    fi
+                fi
             done
 
-            if [[ -n "${new_ip}" && "${seen_ips}" != *" ${new_ip} "* ]]; then
-                seen_ips+="${new_ip} "
+            if [[ -n "${new_ip}" && "${seen_exit_ips}" != *" ${new_ip} "* ]]; then
+                seen_exit_ips+="${new_ip} "
                 new_ping=$(measure_ping_ms "${port}")
                 new_geo=$(fetch_geo_info "${new_ip}" 25)
                 break

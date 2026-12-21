@@ -159,7 +159,8 @@ start_location_netns() {
 
     local waited=0
     local wg_up=0
-    while (( waited < 20 )); do
+    local wg_iface=""
+    while (( waited < 24 )); do
         if ! kill -0 "${wg_pid}" 2>/dev/null; then
             if [[ -n "${pinned_ip}" ]]; then
                 rm -f "${pin_file}" "/etc/netns/${NS_NAME}/hosts"
@@ -169,7 +170,10 @@ start_location_netns() {
             cleanup_netns
             exit 1
         fi
-        if ip netns exec "${NS_NAME}" ip link show 2>/dev/null | grep -qE "vpn|wg[0-9]"; then
+        wg_iface=$(ip netns exec "${NS_NAME}" ip -o link show 2>/dev/null | awk -F': ' '/vpn|wg[0-9]/{print $2}' | head -n 1 || true)
+        if [[ -n "${wg_iface}" ]] && \
+           ip netns exec "${NS_NAME}" ip -4 addr show dev "${wg_iface}" 2>/dev/null | grep -q 'inet ' && \
+           ip netns exec "${NS_NAME}" ip route get 1.1.1.1 2>/dev/null | grep -qE "dev ${wg_iface}\b"; then
             wg_up=1
             break
         fi
@@ -177,26 +181,27 @@ start_location_netns() {
         ((waited++))
     done
 
-    if (( wg_up == 0 )) && [[ -n "${pinned_ip}" ]]; then
-        rm -f "${pin_file}" "/etc/netns/${NS_NAME}/hosts"
-        echo "[$(date)] WARN: Pinned IP ${pinned_ip} timed out for #${LOC_ID}; cleared pin." >> "${LOG_FILE}"
+    if (( wg_up == 0 )); then
+        if [[ -n "${pinned_ip}" ]]; then
+            rm -f "${pin_file}" "/etc/netns/${NS_NAME}/hosts"
+            echo "[$(date)] WARN: Pinned IP ${pinned_ip} timed out for #${LOC_ID}; cleared pin." >> "${LOG_FILE}"
+        fi
+        echo "[$(date)] ERROR: VPN tunnel did not establish route in time; aborting to prevent host IP leak." >> "${LOG_FILE}"
+        cleanup_netns
+        exit 1
     fi
 
-    if (( wg_up == 1 )); then
-        local wg_iface
-        wg_iface=$(ip netns exec "${NS_NAME}" ip -o link show 2>/dev/null | awk -F': ' '/vpn|wg[0-9]/{print $2}' | head -n 1 || true)
-        if [[ -n "${wg_iface}" && -n "${WG_MTU:-}" ]]; then
-            ip netns exec "${NS_NAME}" ip link set dev "${wg_iface}" mtu "${WG_MTU}" 2>/dev/null || true
-        fi
-        ip netns exec "${NS_NAME}" ip route replace "${IP_HOST}/32" dev "${VETH_NS}" 2>/dev/null || true
+    if [[ -n "${wg_iface}" && -n "${WG_MTU:-}" ]]; then
+        ip netns exec "${NS_NAME}" ip link set dev "${wg_iface}" mtu "${WG_MTU}" 2>/dev/null || true
     fi
+    ip netns exec "${NS_NAME}" ip route replace "${IP_HOST}/32" dev "${VETH_NS}" 2>/dev/null || true
 
     ip netns exec "${NS_NAME}" microsocks -i "${IP_NS}" -p "${port}" >> "${LOG_FILE}" 2>&1 &
     echo $! > "${PID_DIR}/microsocks.pid"
 
     setup_local_port_dnat "${port}"
 
-    echo "[$(date)] READY: 127.0.0.1:${port} -> ${code} (${host})" >> "${LOG_FILE}"
+    echo "[$(date)] READY: 127.0.0.1:${port} -> ${code} (${host}) via ${wg_iface}" >> "${LOG_FILE}"
 
     wait "${wg_pid}"
 }

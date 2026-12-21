@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-export HIDEROUTE_VERSION="2.0.0"
+export HIDEROUTE_VERSION="2.0.1"
 export HIDEROUTE_DIR="${HIDEROUTE_DIR:-/opt/hideroute}"
 export HIDEROUTE_CONF_DIR="/etc/hideroute"
 export HIDEROUTE_ACCOUNTS_DIR="${HIDEROUTE_CONF_DIR}/accounts"
@@ -101,6 +101,19 @@ get_total_hideroute_usage() {
     echo "${res:-0.0% / 0.0M}"
 }
 
+get_host_public_ip() {
+    local ip=""
+    ip=$(curl -4 -s --max-time 3 https://api.ipify.org 2>/dev/null | tr -d '[:space:]' || true)
+    if ! [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+        ip=$(curl -4 -s --max-time 3 https://icanhazip.com 2>/dev/null | tr -d '[:space:]' || true)
+    fi
+    if [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+        echo "${ip}"
+        return 0
+    fi
+    return 1
+}
+
 fetch_exit_ip() {
     local port="$1"
     local timeout_s="${2:-3}"
@@ -135,23 +148,37 @@ measure_ping_ms() {
 
 resolve_host_pool() {
     local host="$1"
-    local ips=()
-    local ip
-    while IFS= read -r ip; do
-        [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && ips+=("${ip}")
-    done < <(getent ahostsv4 "${host}" 2>/dev/null | awk '{print $1}' | sort -u)
+    local tmp_pool
+    tmp_pool=$(mktemp)
 
-    local doh_json
-    doh_json=$(curl -s --max-time 3 -H "accept: application/dns-json" "https://cloudflare-dns.com/dns-query?name=${host}&type=A" 2>/dev/null || true)
-    if [[ -n "${doh_json}" ]]; then
-        while IFS= read -r ip; do
-            [[ "${ip}" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && ips+=("${ip}")
-        done < <(printf '%s' "${doh_json}" | grep -oE '"data":"([0-9]{1,3}\.){3}[0-9]{1,3}"' | cut -d'"' -f4)
+    (getent ahostsv4 "${host}" 2>/dev/null | awk '{print $1}' >> "${tmp_pool}") &
+
+    local doh_url
+    for doh_url in \
+        "https://cloudflare-dns.com/dns-query?name=${host}&type=A" \
+        "https://dns.google/resolve?name=${host}&type=A" \
+        "https://dns.quad9.net:5053/dns-query?name=${host}&type=A"; do
+        (
+            curl -s --max-time 3 -H "accept: application/dns-json" "${doh_url}" 2>/dev/null \
+                | grep -oE '"data":"([0-9]{1,3}\.){3}[0-9]{1,3}"' | cut -d'"' -f4 >> "${tmp_pool}"
+        ) &
+    done
+
+    if command -v dig >/dev/null 2>&1; then
+        local ns
+        for ns in 1.1.1.1 8.8.8.8 9.9.9.9 208.67.222.222; do
+            (dig +short +time=2 +tries=1 "@${ns}" A "${host}" 2>/dev/null >> "${tmp_pool}") &
+        done
+    elif command -v nslookup >/dev/null 2>&1; then
+        local ns
+        for ns in 1.1.1.1 8.8.8.8 9.9.9.9; do
+            (nslookup "${host}" "${ns}" 2>/dev/null | awk '/^Address: /{print $2}' >> "${tmp_pool}") &
+        done
     fi
 
-    if (( ${#ips[@]} > 0 )); then
-        printf '%s\n' "${ips[@]}" | awk '!seen[$0]++'
-    fi
+    wait
+    grep -oE '^([0-9]{1,3}\.){3}[0-9]{1,3}$' "${tmp_pool}" 2>/dev/null | awk '!seen[$0]++' || true
+    rm -f "${tmp_pool}"
 }
 
 validate_port() {
